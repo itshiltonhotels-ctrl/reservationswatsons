@@ -13,6 +13,8 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 const FEE = 50, MAXPAX = 8;
+// Extra people who get a copy of the outlet booking email
+const CC: Record<string, string[]> = { koc: ["afnbmgr.kochi@shiltonhotels.com"] };
 const KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") || "";
 const KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET") || "";
 const WH_SECRET = Deno.env.get("RAZORPAY_WEBHOOK_SECRET") || "";
@@ -48,6 +50,9 @@ Deno.serve(async (req) => {
             body: `Hi ${r.name},\n\nYour payment is received and your table is confirmed.\n\n${d}\n\nWatson’s The Neighbourhood Bar` },
           { booking_code: r.booking_code, outlet_id: r.outlet_id, to_email: o?.email, kind: "Outlet",
             subject: `New paid booking ${r.booking_code}: ${r.name}, ${r.pax} guests`, body: d },
+          ...(CC[r.outlet_id] || []).map((e) => ({ booking_code: r.booking_code, outlet_id: r.outlet_id, to_email: e,
+            kind: "Outlet (CC)", subject: `New paid booking ${r.booking_code}: ${r.name}, ${r.pax} guests`,
+            body: "Copy of the outlet booking email.\n\n" + d })),
         ]);
       }
       return r;
